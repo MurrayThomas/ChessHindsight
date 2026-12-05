@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .config import DB_PATH, adopt_legacy_db
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS games (
@@ -58,8 +58,15 @@ CREATE INDEX IF NOT EXISTS ix_games_white   ON games (white_lower);
 CREATE INDEX IF NOT EXISTS ix_games_black   ON games (black_lower);
 CREATE INDEX IF NOT EXISTS ix_games_played  ON games (played_at);
 CREATE INDEX IF NOT EXISTS ix_games_tc      ON games (time_class);
--- Every query is scoped to one library, so this is the first cut on most of them.
-CREATE INDEX IF NOT EXISTS ix_games_coll    ON games (collection);
+-- Every query is scoped to one library, so `collection` leads; a player's games
+-- in the titled library are then one range of either index, rather than a
+-- scan of the whole library. Without these, finding one player's games meant
+-- reading all 300,000-odd reference games, which made counting the roster take
+-- seconds and removing a player take a minute. They also serve a bare
+-- `collection = ?` lookup, which is why there is no single-column index for it.
+CREATE INDEX IF NOT EXISTS ix_games_coll_white ON games (collection, source, white_lower);
+CREATE INDEX IF NOT EXISTS ix_games_coll_black ON games (collection, source, black_lower);
+DROP INDEX IF EXISTS ix_games_coll;
 
 -- The reference library's roster: whose games to fetch, and what they are.
 -- Kept separate from `accounts` in config.json because these are not the user's

@@ -2316,11 +2316,22 @@ async function loadLibrary() {
           del.title = 'Removes the player and their games from the library';
           del.addEventListener('click', async (ev) => {
             ev.stopPropagation();
-            const out = await api('library_remove', {
+            // Runs in the background like a download, and reports through the
+            // same progress line: a big player's games take a minute or more to
+            // delete, and a button that does nothing for that long gets
+            // clicked again.
+            const st = await api('library_remove', {
               source: r.source, username: r.username,
             });
-            toast(`Removed ${r.username} and ${out.removed_games} game(s)`);
-            loadLibrary();
+            if (!st.started) {
+              toast(`Busy: ${st.message || 'another job is running'}. `
+                + 'Try again when it finishes.', true);
+              return;
+            }
+            get.disabled = true;
+            del.disabled = true;
+            del.textContent = 'Removing…';
+            startSyncPolling();
           });
           wrap.append(get, del);
           return wrap;
@@ -2407,8 +2418,15 @@ async function pollSync() {
     $('#btn-sync').disabled = false;
     $('#btn-sync-full').disabled = false;
     $('#btn-import').disabled = false;
-    if (st.error) toast('Sync failed: ' + st.error, true);
-    else if (st.result) {
+    if (st.error) {
+      const what = st.job === 'remove' ? 'Removal failed' : 'Sync failed';
+      toast(`${what}: ${st.error}`, true);
+      if (st.job === 'remove') await refreshView();
+    } else if (st.job === 'remove') {
+      toast(st.message);
+      await loadPlayersDatalist();
+      await refreshView();
+    } else if (st.result) {
       const added = Object.values(st.result)
         .reduce((sum, r) => sum + (r.inserted || 0), 0);
       toast(`Sync complete — ${added} new game(s)`);

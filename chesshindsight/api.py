@@ -34,6 +34,7 @@ class Api:
             "done": False,
             "error": None,
             "result": None,
+            "job": None,
         }
         self._sync_lock = threading.Lock()
         init_db(self.conn)
@@ -197,11 +198,16 @@ class Api:
                 # running worker appends to it through _progress, and a list
                 # that grows while the transport is serializing it raises
                 # mid-response. Built inline because sync_status() takes this
-                # same lock, which is not reentrant.
-                return dict(self._sync, log=list(self._sync["log"])[-40:])
+                # same lock, which is not reentrant. `started` is what tells the
+                # caller its job was turned away rather than begun.
+                return dict(
+                    self._sync, log=list(self._sync["log"])[-40:], started=False
+                )
+            # `job` lets the page word the outcome: "Sync complete — 0 new
+            # games" is the wrong thing to say after a removal.
             self._sync.update(
                 running=True, done=False, error=None, result=None,
-                message=starting, log=[],
+                message=starting, log=[], job=name,
             )
 
         def worker() -> None:
@@ -223,7 +229,7 @@ class Api:
                     self._sync["done"] = True
 
         threading.Thread(target=worker, daemon=True, name=name).start()
-        return self.sync_status()
+        return dict(self.sync_status(), started=True)
 
     def start_sync(self, full: bool = False) -> dict:
         return self._background(
@@ -285,8 +291,24 @@ class Api:
         )
 
     def library_remove(self, source: str, username: str) -> dict:
-        removed = library.remove_player(self.conn, source, username)
-        return {"removed_games": removed}
+        """Remove a roster player and their games, in the background.
+
+        A background job like a download, because it can be just as long:
+        every game takes its indexed positions with it, and a prolific player's
+        games run to millions of rows. Done inline it was a minute-long request
+        with nothing on screen to say anything was happening.
+        """
+        return self._background(
+            "remove", f"Removing {username}…",
+            lambda conn: {
+                "removed_games": library.remove_player(
+                    conn, source, username, progress=self._progress
+                )
+            },
+            lambda result: (
+                f"Removed {username} and {result['removed_games']:,} game(s)"
+            ),
+        )
 
     def start_library_sync(self, full: bool = False, source: str | None = None,
                            username: str | None = None) -> dict:
