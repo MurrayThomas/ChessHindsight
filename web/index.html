@@ -32,15 +32,18 @@
 
     <!-- ---------- Filter bar ---------- -->
     <section id="filterbar">
-      <div class="filter-row">
-        <label class="f">
+      <!-- The fields wrap among themselves; More and Reset sit in their own
+           column on the right, so they never drop onto a line of their own. -->
+      <div class="filter-main">
+      <div class="filter-row filter-fields">
+        <label class="f f-name">
           <span>Player</span>
           <input id="f-player" list="players-list" placeholder="username &#8629;" autocomplete="off"
                  title="Type a username and press Enter to apply it">
         </label>
         <datalist id="players-list"></datalist>
 
-        <label class="f">
+        <label class="f f-colour">
           <span>Colour</span>
           <select id="f-color">
             <option value="">Both</option>
@@ -49,7 +52,7 @@
           </select>
         </label>
 
-        <label class="f">
+        <label class="f f-name">
           <span>Opponent</span>
           <input id="f-opponent" list="opponents-list" placeholder="any &#8629;" autocomplete="off"
                  title="Type a username and press Enter to apply it">
@@ -71,15 +74,19 @@
           <span>Period</span>
           <div id="f-period" class="chips">
             <button class="chip on" data-months="0">All time</button>
-            <button class="chip" data-months="1">Last month</button>
+            <button class="chip" data-months="1">1 month</button>
             <button class="chip" data-months="3">3 months</button>
             <button class="chip" data-months="6">6 months</button>
             <button class="chip" data-months="12">1 year</button>
           </div>
         </div>
 
+      </div>
+
+      <div class="filter-actions">
         <button id="more-filters" class="ghost">More&nbsp;&#9662;</button>
         <button id="reset-filters" class="ghost">Reset</button>
+      </div>
       </div>
 
       <div class="filter-row extra hidden" id="extra-filters">
