@@ -401,6 +401,21 @@ html, body {
   padding: 12px 20px;
 }
 .filter-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+
+/* Fields on the left wrap as a block; the action buttons keep a fixed column
+   on the right, bottom-aligned with the last line of fields. */
+.filter-main { display: flex; gap: 12px; align-items: flex-end; }
+.filter-fields { flex: 1 1 auto; min-width: 0; column-gap: 10px; row-gap: 10px; }
+.filter-actions { flex: none; display: flex; gap: 8px; }
+
+/* One control height across the bar, so inputs, selects, chips and buttons
+   line up on a single baseline instead of differing by a pixel or two. */
+#filterbar input, #filterbar select, #filterbar button {
+  height: 34px; padding-top: 0; padding-bottom: 0;
+}
+#filterbar .f-name { flex: 1 1 130px; min-width: 120px; max-width: 220px; }
+#filterbar .f-colour { min-width: 0; width: 96px; }
+#filterbar .f.narrow { width: 112px; }
 .filter-row.extra { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
 
 .f { display: flex; flex-direction: column; gap: 4px; min-width: 130px; }
@@ -443,12 +458,10 @@ button:disabled { opacity: .5; cursor: default; }
 
 /* Chips never break inside a group — the whole group wraps instead, so the
    Time control and Period rows stay one line each and keep their labels aligned. */
-.chips { display: flex; gap: 6px; flex-wrap: nowrap; }
-.chip { padding: 7px 12px; border-radius: 999px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.chips { display: flex; gap: 4px; flex-wrap: nowrap; }
+.chip { padding: 7px 10px; border-radius: 999px; font-size: 13px; color: var(--muted); white-space: nowrap; }
 .chip.on { background: var(--accent-dim); border-color: var(--accent-dim); color: #fff; }
 
-/* Push the row's trailing buttons to the far right. */
-#more-filters { margin-left: auto; }
 
 /* ---------- Cards ---------- */
 
